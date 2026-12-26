@@ -5,6 +5,7 @@ import { Topic } from '@/lib/types';
 import { getAvailableTopics, clearCache } from '@/lib/googleSheets';
 import Link from 'next/link';
 import { VibeUncleHeader } from './components/VibeUncleHeader';
+import { UncleFooter } from './components/UncleFooter';
 
 export default function Home() {
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -324,6 +325,7 @@ export default function Home() {
             </p>
           </div>
         </div>
+        <UncleFooter />
       </footer>
 
       <style jsx>{`

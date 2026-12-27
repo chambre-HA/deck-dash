@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useIsPresent, useReducedMotion } from 'framer-motion';
+import { motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { Lean } from './Lean';
 
 /** The new side counts as visible from here on, so the card's clock starts then. */
@@ -19,6 +19,11 @@ const GLINT = { duration: 0.5, times: [0, 0.3, 1], ease: 'linear' as const };
 export function FlipFace({ direction, children }: { direction: number; children: React.ReactNode }) {
   const still = useReducedMotion() ?? false;
   const present = useIsPresent();
+
+  // Safari can show a turned-away side in mirror image despite `backface-visibility`, because of the
+  // moving layers inside it. So each side is also switched off outright once it passes edge-on.
+  const rotateY = useMotionValue(still ? 0 : -180 * direction);
+  const visibility = useTransform(rotateY, angle => (Math.abs(angle) < 90 ? 'visible' : 'hidden'));
 
   const variants = still
     ? {
@@ -40,6 +45,7 @@ export function FlipFace({ direction, children }: { direction: number; children:
   return (
     <motion.div
       className={`absolute inset-0 [backface-visibility:hidden] ${present ? 'z-10' : 'pointer-events-none z-20'}`}
+      style={{ rotateY, visibility }}
       custom={direction}
       variants={variants}
       initial="behind"

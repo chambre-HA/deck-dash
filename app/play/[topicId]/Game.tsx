@@ -14,6 +14,7 @@ import { readResult, saveRound } from '@/lib/progress';
 import { multiplierFor, pointsFor } from '@/lib/scoring';
 import { useSounds } from '@/lib/use-sounds';
 import { Notice } from '@/app/components/Notice';
+import { FLIP_REVEAL_MS, FlipFace } from '@/app/components/FlipFace';
 import { CardShell, PlayCard } from '@/app/components/PlayCard';
 
 const ANSWER = 'relative flex min-h-[max(2.9rem,6.4dvh)] items-center justify-center rounded-xl px-8 py-1.5 text-center text-lg leading-tight';
@@ -79,13 +80,14 @@ interface GameProps {
 
 export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
   const router = useRouter();
-  const { muted, toggleMuted, play, stop, playPoof } = useSounds();
+  const { muted, toggleMuted, play, stop, playFlip } = useSounds();
 
   const [round, setRound] = useState<Round | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [count, setCount] = useState(3);
   const [index, setIndex] = useState(0);
-  const [image, setImage] = useState<LoadedImage | null>(null);
+  // The card facing up. It stays there, answered, until the next picture is ready to flip in.
+  const [facing, setFacing] = useState<{ index: number; image: LoadedImage } | null>(null);
   const [phase, setPhase] = useState<Phase>('dealing');
   const [picked, setPicked] = useState<number | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -102,15 +104,17 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
   const elapsed = useMotionValue(0);
 
   const card = round?.cards[index];
+  const facingCard = facing && round?.cards[facing.index];
   const score = answers.reduce((sum, a) => sum + a.points, 0);
   const shownScore = useRollingNumber(score);
   const misses = answers.filter(a => !a.correct).length;
   const multiplier = multiplierFor(streak);
   const last = answers.at(-1);
-  const outcome = phase === 'answered' && last ? (last.correct ? 'right' : 'wrong') : null;
+  const showsAnswer = phase === 'answered' || (phase === 'dealing' && facing !== null);
+  const outcome = showsAnswer && last ? (last.correct ? 'right' : 'wrong') : null;
 
   const cardTime = useCallback(
-    () => banked.current + (runningSince.current === null ? 0 : performance.now() - runningSince.current),
+    () => banked.current + (runningSince.current === null ? 0 : Math.max(0, performance.now() - runningSince.current)),
     [],
   );
 
@@ -161,8 +165,12 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
       if (loadedImage) {
         failedPictures.current = 0;
         banked.current = 0;
-        runningSince.current = performance.now();
-        setImage(loadedImage);
+        // The clock waits until the flip has turned the picture into view
+        runningSince.current = performance.now() + FLIP_REVEAL_MS;
+        elapsed.set(0);
+        setPicked(null);
+        setFacing({ index, image: loadedImage });
+        playFlip();
         setPhase('live');
       } else if (++failedPictures.current >= MAX_FAILED_PICTURES) {
         stop('clock');
@@ -174,7 +182,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
       }
     });
     return () => { current = false; };
-  }, [round, card, index, phase, count, answers, bestStreak, finish, stop]);
+  }, [round, card, index, phase, count, answers, bestStreak, finish, stop, elapsed, playFlip]);
 
   const answer = useCallback((slot: number) => {
     if (!card || phase !== 'live' || slot >= card.choices.length) return;
@@ -209,20 +217,15 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
       finish(answers, bestStreak);
       return;
     }
-    playPoof();
-    elapsed.set(0);
-    banked.current = 0;
-    setPicked(null);
-    setImage(null);
     setIndex(index + 1);
     setPhase('dealing');
-  }, [round, phase, index, mode, misses, answers, bestStreak, finish, elapsed, playPoof]);
+  }, [round, phase, index, mode, misses, answers, bestStreak, finish]);
 
   useEffect(() => {
-    if (!outcome) return;
+    if (!outcome || phase !== 'answered') return;
     const timer = setTimeout(next, outcome === 'right' ? RIGHT_MS : WRONG_MS);
     return () => clearTimeout(timer);
-  }, [outcome, next]);
+  }, [outcome, phase, next]);
 
   useAnimationFrame(() => {
     if (runningSince.current === null && phase !== 'answered') return;
@@ -292,10 +295,12 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
     );
   }
 
+  // Right answers turn one way, wrong ones the other
+  const direction = last && !last.correct ? -1 : 1;
   const cardsLeft = round ? round.cards.length - index - 1 : 2;
 
   const answerButton = (text: string, slot: number) => {
-    const isAnswer = text === card?.correctAnswer;
+    const isAnswer = text === facingCard?.correctAnswer;
     let look = 'bg-frost text-ink [@media(hover:hover)]:hover:bg-[#d3e0ff]';
     if (outcome && isAnswer) look = 'bg-[#0f7f4c] text-white';
     else if (outcome && slot === picked) look = 'bg-miss text-white';
@@ -305,8 +310,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
         key={slot}
         onClick={() => answer(slot)}
         disabled={phase !== 'live'}
-        className={`${ANSWER} deal-in font-bold transition-[transform,background-color,opacity] duration-150 active:scale-[0.97] ${look}`}
-        style={{ animationDelay: `${slot * 35}ms` }}
+        className={`${ANSWER} font-bold transition-[transform,background-color,opacity] duration-150 active:scale-[0.97] ${look}`}
       >
         <span className="absolute left-4 hidden text-sm font-medium opacity-70 [@media(hover:hover)]:block" aria-hidden>{slot + 1}</span>
         <span className="min-w-0 break-words">{text}</span>
@@ -351,46 +355,57 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
       </header>
 
       <main className="relative mx-auto min-h-0 w-full max-w-2xl flex-1 px-4 pb-5 pt-4">
-        <div className="relative h-full">
+        <div className="relative h-full [perspective:2200px]">
           {cardsLeft > 1 && <div className="frame absolute inset-0 rotate-[2.4deg]" aria-hidden />}
-          {cardsLeft > 0 && <div className="frame absolute inset-0 rotate-[1.2deg]" aria-hidden />}
+          {cardsLeft > 0 && (
+            <div className="frame absolute inset-0 rotate-[1.2deg]" aria-hidden>
+              <div className="frame-inner card-back" />
+            </div>
+          )}
 
-          <div className="frame absolute inset-0">
-            <CardShell
-              answers={[0, 1, 2, 3].map(slot => <div key={slot} className={`${ANSWER} bg-frost`} />)}
-              picture={
-                <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-                  {round && count > 0 ? (
-                    <>
-                      <p key={count} className="display pop text-9xl text-dash">{count}</p>
-                      <p className="text-lg font-semibold">See the picture, press the answer</p>
-                    </>
-                  ) : (
-                    <p key={index} role="status" className="late text-lg font-semibold">Dealing…</p>
-                  )}
+          <AnimatePresence custom={direction} initial={false}>
+            {round && facing && facingCard ? (
+              <FlipFace key={`card-${facing.index}`} direction={direction}>
+                <PlayCard
+                  card={facingCard}
+                  image={facing.image}
+                  zoom={mode === 'zoom'}
+                  caption={mode === 'daily' ? facingCard.topicName : null}
+                  outcome={outcome}
+                  points={last?.points ?? 0}
+                  streak={streak}
+                  seed={round.seed}
+                  turn={facing.index}
+                  elapsed={elapsed}
+                  answers={facingCard.choices.map(answerButton)}
+                />
+              </FlipFace>
+            ) : (
+              <FlipFace key="deal" direction={direction}>
+                <div className="frame h-full">
+                  <CardShell
+                    answers={[0, 1, 2, 3].map(slot => <div key={slot} className={`${ANSWER} bg-frost`} />)}
+                    picture={
+                      <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+                        {round && count > 0 ? (
+                          <>
+                            <p key={count} className="display pop text-9xl text-dash">{count}</p>
+                            <p className="text-lg font-semibold">See the picture, press the answer</p>
+                          </>
+                        ) : (
+                          <p role="status" className="late text-lg font-semibold">Dealing…</p>
+                        )}
+                      </div>
+                    }
+                  />
                 </div>
-              }
-            />
-          </div>
-
-          <AnimatePresence>
-            {round && card && image && (
-              <PlayCard
-                key={`card-${index}`}
-                card={card}
-                image={image}
-                zoom={mode === 'zoom'}
-                caption={mode === 'daily' ? card.topicName : null}
-                outcome={outcome}
-                points={last?.points ?? 0}
-                streak={streak}
-                seed={round.seed}
-                turn={index}
-                elapsed={elapsed}
-                answers={card.choices.map(answerButton)}
-              />
+              </FlipFace>
             )}
           </AnimatePresence>
+
+          {phase === 'dealing' && facing && (
+            <p className="late absolute inset-x-0 top-6 z-30 mx-auto w-fit rounded-xl bg-table-deep px-4 py-2 font-semibold">Next picture is loading…</p>
+          )}
 
           {phase === 'paused' && (
             <div className="frame absolute inset-0 z-30">
@@ -403,7 +418,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
         </div>
         <p className="sr-only" role="status">
           {outcome === 'right' && `Right, plus ${last?.points}`}
-          {outcome === 'wrong' && `Wrong. It's ${card?.correctAnswer}`}
+          {outcome === 'wrong' && `Wrong. It's ${facingCard?.correctAnswer}`}
         </p>
       </main>
     </div>

@@ -34,12 +34,12 @@ export function useSounds() {
   }, []);
   const stop = useCallback((name: Sound) => audio.current[name]?.pause(), []);
 
-  // A soft puff of air, made here rather than loaded
+  // The flick of a turning card, made here rather than loaded
   const context = useRef<AudioContext | null>(null);
-  const playPoof = useCallback(() => {
+  const playFlip = useCallback(() => {
     if (muted) return;
     const ctx = (context.current ??= new AudioContext());
-    const length = 0.22;
+    const length = 0.13;
     const buffer = ctx.createBuffer(1, ctx.sampleRate * length, ctx.sampleRate);
     const samples = buffer.getChannelData(0);
     for (let i = 0; i < samples.length; i++) {
@@ -48,11 +48,11 @@ export function useSounds() {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1400, ctx.currentTime);
-    filter.frequency.exponentialRampToValueAtTime(250, ctx.currentTime + length);
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(900, ctx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(2600, ctx.currentTime + length);
     const gain = ctx.createGain();
-    gain.gain.value = 0.35;
+    gain.gain.value = 0.3;
     source.connect(filter).connect(gain).connect(ctx.destination);
     source.start();
   }, [muted]);
@@ -61,5 +61,5 @@ export function useSounds() {
     context.current = null;
   }, []);
 
-  return { muted, playPoof, toggleMuted: useCallback(() => setMuted(m => !m), []), play, stop };
+  return { muted, playFlip, toggleMuted: useCallback(() => setMuted(m => !m), []), play, stop };
 }

@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, MotionValue, useAnimationControls, useIsPresent, useReducedMotion, useTransform } from 'framer-motion';
+import { motion, MotionValue, useAnimationControls, useReducedMotion, useTransform } from 'framer-motion';
 import { DealtCard, FUSE_MS, seededRandom } from '@/lib/game';
 import { LoadedImage } from '@/lib/images';
 import { ComicSticker } from './ComicSticker';
-import { Poof } from './Poof';
 
 export type Outcome = 'right' | 'wrong' | null;
 
@@ -41,7 +40,6 @@ interface PlayCardProps {
 
 export function PlayCard({ card, image, zoom, caption, outcome, points, streak, seed, turn, elapsed, answers }: PlayCardProps) {
   const still = useReducedMotion() ?? false;
-  const present = useIsPresent();
   const shake = useAnimationControls();
 
   // The frame is the clock: its yellow edge burns down over the speed-bonus time
@@ -61,53 +59,34 @@ export function PlayCard({ card, image, zoom, caption, outcome, points, streak, 
   const edge = outcome === 'right' ? '#16a765' : outcome === 'wrong' ? '#e5383b' : '#ffd93d';
 
   return (
-    <motion.div
-      className={`absolute inset-0 ${present ? 'z-10' : 'pointer-events-none z-20'}`}
-      initial="from"
-      animate="here"
-      exit="gone"
-    >
-      <motion.div
-        className="h-full"
-        variants={{
-          from: still ? {} : { scale: 0.94, y: 18 },
-          here: { scale: 1, y: 0, opacity: 1, transition: { type: 'spring', stiffness: 420, damping: 26 } },
-          gone: still
-            ? { opacity: 0, transition: { duration: 0.12 } }
-            : { scale: 0.7, opacity: 0, transition: { duration: 0.14, delay: 0.07, ease: 'easeIn' } },
-        }}
-      >
-      <motion.div animate={shake} className="frame relative h-full select-none">
-        <svg aria-hidden className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible">
-          <motion.rect
-            x="4" y="4" rx="21" fill="none" strokeWidth="6" pathLength={1} strokeDasharray="1 1"
-            stroke={edge}
-            style={{ width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', strokeDashoffset: outcome ? 0 : burned }}
-          />
-        </svg>
-        <CardShell
-          answers={answers}
-          sticker={outcome && (
-            <ComicSticker seed={seed} turn={turn} right={outcome === 'right'} streak={streak} points={points} still={still} />
-          )}
-          picture={
-            <>
-              <motion.img
-                src={image.src}
-                alt="Which one is this?"
-                draggable={false}
-                style={{ scale: zoomScale, transformOrigin: spot }}
-                className="pointer-events-none h-full w-full object-cover object-top"
-              />
-              {caption && (
-                <p className="absolute left-3 top-3 max-w-[85%] rounded-lg bg-table-deep px-3 py-1 text-sm font-semibold capitalize">{caption}</p>
-              )}
-            </>
-          }
+    <motion.div animate={shake} className="frame relative h-full select-none">
+      <svg aria-hidden className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible">
+        <motion.rect
+          x="4" y="4" rx="21" fill="none" strokeWidth="6" pathLength={1} strokeDasharray="1 1"
+          stroke={edge}
+          style={{ width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', strokeDashoffset: outcome ? 0 : burned }}
         />
-      </motion.div>
-      </motion.div>
-      {!still && <Poof seed={seed + turn} />}
+      </svg>
+      <CardShell
+        answers={answers}
+        sticker={outcome && (
+          <ComicSticker seed={seed} turn={turn} right={outcome === 'right'} streak={streak} points={points} still={still} />
+        )}
+        picture={
+          <>
+            <motion.img
+              src={image.src}
+              alt="Which one is this?"
+              draggable={false}
+              style={{ scale: zoomScale, transformOrigin: spot }}
+              className="pointer-events-none h-full w-full object-cover object-top"
+            />
+            {caption && (
+              <p className="absolute left-3 top-3 max-w-[85%] rounded-lg bg-table-deep px-3 py-1 text-sm font-semibold capitalize">{caption}</p>
+            )}
+          </>
+        }
+      />
     </motion.div>
   );
 }

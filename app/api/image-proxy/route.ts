@@ -14,12 +14,14 @@ export async function GET(request: NextRequest) {
     'upload.wikimedia.org',
     'commons.wikimedia.org',
     'images.unsplash.com',
-    'images.pexels.com'
+    'images.pexels.com',
+    'cdn.myanimelist.net',
+    'wiki.d-addicts.com'
   ];
 
   try {
     const imageUrl = new URL(url);
-    const isAllowed = allowedDomains.some(domain => imageUrl.hostname.includes(domain));
+    const isAllowed = imageUrl.protocol === 'https:' && allowedDomains.includes(imageUrl.hostname);
 
     if (!isAllowed) {
       return new NextResponse('Domain not allowed', { status: 403 });

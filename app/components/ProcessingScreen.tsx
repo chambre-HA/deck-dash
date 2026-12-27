@@ -145,21 +145,21 @@ export function ProcessingScreen({
         <div>
           {isWorking && (
             <>
-              <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-2">
+              <h1 className="text-2xl font-bold text-gray-800 mb-2">
                 {title}
               </h1>
               {subtitle && (
-                <p className="text-gray-500 dark:text-gray-400">{subtitle}</p>
+                <p className="text-gray-500">{subtitle}</p>
               )}
             </>
           )}
           {isComplete && (
-            <h1 className="text-2xl font-bold text-green-600 dark:text-green-400">
+            <h1 className="text-2xl font-bold text-green-600">
               {successMessage}
             </h1>
           )}
           {isError && (
-            <h1 className="text-2xl font-bold text-red-600 dark:text-red-400">
+            <h1 className="text-2xl font-bold text-red-600">
               Something went wrong
             </h1>
           )}
@@ -168,7 +168,7 @@ export function ProcessingScreen({
         {/* Progress bar */}
         {isWorking && (
           <div className="space-y-3">
-            <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-1000 ease-out"
                 style={{
@@ -177,7 +177,7 @@ export function ProcessingScreen({
                 }}
               />
             </div>
-            <div className="flex justify-between text-sm text-gray-400 dark:text-gray-500">
+            <div className="flex justify-between text-sm text-gray-500">
               <span>{minutes}:{seconds.toString().padStart(2, '0')} elapsed</span>
               <span>~{estMinutes} min</span>
             </div>
@@ -186,7 +186,7 @@ export function ProcessingScreen({
 
         {/* Rotating status messages */}
         {isWorking && (
-          <p className="text-sm text-gray-400 dark:text-gray-500 h-6 italic transition-opacity duration-500">
+          <p className="text-sm text-gray-500 h-6 italic transition-opacity duration-500">
             {statusMessages[msgIndex]}
           </p>
         )}
@@ -194,12 +194,12 @@ export function ProcessingScreen({
         {/* Error details + actions */}
         {isError && (
           <div className="space-y-4">
-            <p className="text-sm text-gray-500 dark:text-gray-400">{error}</p>
+            <p className="text-sm text-gray-500">{error}</p>
             <div className="flex gap-3 justify-center">
               {onBack && (
                 <button
                   onClick={onBack}
-                  className="px-6 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                  className="px-6 py-2.5 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors"
                 >
                   Back
                 </button>
@@ -219,7 +219,7 @@ export function ProcessingScreen({
 
         {/* Reassurance note */}
         {isWorking && (
-          <p className="text-xs text-gray-400 dark:text-gray-600 opacity-60">
+          <p className="text-xs text-gray-500 opacity-60">
             You can leave this page — results will appear when ready.
           </p>
         )}

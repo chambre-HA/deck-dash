@@ -1,49 +1,45 @@
 # CLAUDE.md - Deck Dash
 
 ## Overview
-A fast-paced, time-based picture quiz game. Users view images and select correct answers from multiple choices, racing against time to earn bonus points. Features animated card swipes and comprehensive results tracking.
+A fast picture quiz. See the picture, then flick the card at one of four corner answers (or tap it, or press 1-4).
+Desktop and mobile, no accounts: scores and known cards live in the player's localStorage.
 
 ## Tech Stack
-- **Framework**: Next.js 16 (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS 4
-- **Animations**: Framer Motion
-- **Image Export**: dom-to-image-more
-- **Database**: Supabase (for future leaderboards)
+- **Framework**: Next.js 16 (App Router), TypeScript, Tailwind CSS 4
+- **Animations**: Framer Motion (drag, card flight, frame timer)
+- **Content**: Google Sheets CSV, filled by n8n + Claude
 
-## Key Features
-- Image-based multiple choice questions (4 options)
-- Animated card swipes (right=correct, left=wrong)
-- Time-based scoring with bonuses/penalties
-- Performance ratings and results breakdown
-- Automated content generation via n8n + Claude
-- Data stored in Google Sheets
+## Game
+- **Modes** (`lib/game.ts`): Full deck (up to 30 cards), Blitz (60 s, right +1 s, wrong -3 s), Zoom (close-up pulls
+  back, 3 lives), Daily dash (10 cards across all decks, seeded by local date), Missed cards (practice, no best score)
+- **Seeds**: every round is dealt from a seed. Challenge links `/<topic>?mode=&seed=&beat=` deal the same cards and answer
+  order. Editing a deck in the sheet changes what an old seed deals.
+- **The card clock** runs only while the picture is visible: not while it loads, during feedback, or with the tab hidden.
+- Cards whose picture fails everywhere are skipped; four failures in a row show an error page.
+
+## Design
+Everything follows the logo: thick white card frames with a tilted card behind (`.frame`, `.pile` in `globals.css`),
+slanted Barlow Condensed (`.display`), blue table, yellow for the main action. The card's frame is the timer, and the
+table colour heats up with the streak multiplier.
 
 ## Project Structure
 ```
 app/
-├── page.tsx                    # Home page with topic selection
-├── layout.tsx
-├── [topicId]/page.tsx          # Topic selection route
-├── play/[topicId]/page.tsx     # Main game play (30 cards)
-├── results/[topicId]/page.tsx  # Results dashboard
-├── request/page.tsx            # Request new deck form (async job pattern)
-├── components/
-│   ├── VibeUncleHeader.tsx
-│   └── ProcessingScreen.tsx    # Shared async job waiting UI
-└── api/
-    ├── image-proxy/route.ts    # CORS bypass for images
-    └── request-deck/
-        ├── route.ts            # POST: submit deck request to n8n (returns jobId)
-        └── status/route.ts     # GET: poll R2 for job completion
+├── page.tsx                    # Home: daily dash + decks
+├── [topicId]/page.tsx          # Deck page: modes, best scores, challenge (layout.tsx = share preview)
+├── play/[topicId]/Game.tsx     # The round: phases, clock, scoring, keyboard ("daily" is a topicId here)
+├── results/[topicId]/page.tsx  # Score, missed cards, sharing
+├── request/page.tsx            # Make a new deck (async job pattern)
+├── components/PlayCard.tsx     # Draggable card, frame timer, zoom
+└── api/                        # image-proxy, request-deck, request-deck/status
 lib/
-├── types.ts                    # TypeScript interfaces
-├── googleSheets.ts             # Google Sheets CSV fetching
-├── scoring.ts                  # Scoring algorithm
-└── async-job/                  # Async job pattern (submit → poll → complete)
-    ├── types.ts                # JobStatus, JobSubmitResponse, etc.
-    ├── use-async-job.ts        # useAsyncJob() React hook
-    └── index.ts                # Barrel exports
+├── game.ts                     # Modes, seeded dealing, types
+├── scoring.ts                  # Points and multiplier
+├── progress.ts                 # localStorage progress, last result in sessionStorage
+├── googleSheets.ts             # Sheet CSV; 10 min cache, refreshed in the background
+├── images.ts                   # Wikimedia thumbnail -> original -> proxy
+├── share.ts, share-card.ts     # Links, share picture drawn on canvas
+└── async-job/                  # submit → poll → complete
 ```
 
 ## Commands
@@ -61,11 +57,9 @@ npm run lint     # Run ESLint
 | `/api/request-deck` | POST | Submit deck request to n8n, returns `{ jobId }` |
 | `/api/request-deck/status?jobId=` | GET | Poll R2 for async job result |
 
-## Scoring Algorithm
-- **Base Score**: `correctCount × 100` points
-- **Target Time**: `totalCards × 8 seconds`
-- **Time Bonus**: `+10 points per second saved`
-- **Time Penalty**: `-5 points per second over` (capped at base score)
+## Scoring
+Per right answer: (100 + up to 100 for speed over 8 s, 200 in Zoom) × streak multiplier.
+Multiplier: ×2 from 4 in a row, ×3 from 8, ×4 from 12. A wrong answer scores 0 and resets the streak.
 
 ## Environment Variables
 ```
@@ -76,8 +70,6 @@ R2_PUBLIC_URL=https://deck-dash-assets.vibeuncle.com
 
 # Optional
 NEXT_PUBLIC_GOOGLE_SHEETS_PUBLISHED_URL=custom_csv_url
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
 ## Async Job Pattern
@@ -88,4 +80,5 @@ Deck generation uses the standard VibeUncle async job pattern (see `/ASYNC_JOB_G
 4. On completion, redirects to the new deck page
 
 ## Data Source
-Uses Google Sheets "Publish to web" CSV export feature (no API key needed). Each row contains: topic_id, topic_name, question, correct_answer, wrong answers, image_url.
+Uses Google Sheets "Publish to web" CSV export feature (no API key needed). Columns: topic_id, topic_name, card_id, image_url, correct_answer. Wrong answers are picked from the same deck. Rows without an image_url are skipped.
+Wikimedia rate-limits by IP: never bulk-check image URLs from this server.

@@ -1,20 +1,26 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Barlow, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const body = Barlow({
+  variable: "--font-body",
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin", "latin-ext"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const heading = Barlow_Condensed({
+  variable: "--font-heading",
+  weight: ["700", "800"],
+  style: ["normal", "italic"],
+  subsets: ["latin", "latin-ext"],
 });
+
+export const viewport: Viewport = { themeColor: "#2b5fc7" };
 
 export const metadata: Metadata = {
-  title: "Deck Dash - Fast-Paced Quiz Game",
-  description: "See the picture, pick the answer. Race against time! Test your knowledge with fun, fast-paced quiz decks.",
+  metadataBase: new URL("https://deck-dash.vibeuncle.com"),
+  title: "Deck Dash: the fast picture quiz",
+  description: "See the picture, flick the card at the answer. Quick picture quizzes with a new ten-card dash every day.",
   applicationName: "Deck Dash",
   appleWebApp: {
     capable: true,
@@ -40,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${body.variable} ${heading.variable}`}>
       <head>
         <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -49,9 +55,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-title" content="Deck Dash" />
         <link rel="manifest" href="/site.webmanifest" />
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className="antialiased">
         {children}
       </body>
     </html>

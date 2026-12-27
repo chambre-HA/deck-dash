@@ -319,13 +319,13 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
   };
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden">
+    <div className="play relative flex h-dvh flex-col overflow-hidden">
       <div className="heat bg-[#4b3bb0]" data-on={multiplier === 2} />
       <div className="heat bg-[#8a2a9b]" data-on={multiplier === 3} />
       <div className="heat bg-[#c0243f]" data-on={multiplier === 4} />
       <div className="heat speed-lines" data-on={multiplier >= 3} />
 
-      <header className="relative mx-auto flex w-full max-w-2xl items-center gap-3 px-4 pt-3">
+      <header className="relative mx-auto flex w-full max-w-(--card-w) items-center gap-3 px-4 pt-3">
         <Link href={exitPath} aria-label="Leave the round" className="btn btn-quiet !min-h-11 !px-3"><X size={20} aria-hidden /></Link>
         <div className="min-w-0 flex-1">
           <p className="display whitespace-nowrap text-3xl tabular-nums sm:text-4xl">
@@ -354,8 +354,8 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
         </button>
       </header>
 
-      <main className="relative mx-auto min-h-0 w-full max-w-2xl flex-1 px-4 pb-5 pt-4">
-        <div className="relative h-full [perspective:calc(3.7*min(100vw,42rem))]">
+      <main className="relative mx-auto min-h-0 w-full max-w-(--card-w) flex-1 px-4 pb-5 pt-4">
+        <div className="relative h-full [perspective:calc(3.7*var(--card-w))]">
           {cardsLeft > 1 && <div className="frame absolute inset-0 rotate-[2.4deg]" aria-hidden />}
           {cardsLeft > 0 && (
             <div className="frame absolute inset-0 rotate-[1.2deg]" aria-hidden>

@@ -34,5 +34,32 @@ export function useSounds() {
   }, []);
   const stop = useCallback((name: Sound) => audio.current[name]?.pause(), []);
 
-  return { muted, toggleMuted: useCallback(() => setMuted(m => !m), []), play, stop };
+  // A soft puff of air, made here rather than loaded
+  const context = useRef<AudioContext | null>(null);
+  const playPoof = useCallback(() => {
+    if (muted) return;
+    const ctx = (context.current ??= new AudioContext());
+    const length = 0.22;
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * length, ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 2;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1400, ctx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(250, ctx.currentTime + length);
+    const gain = ctx.createGain();
+    gain.gain.value = 0.35;
+    source.connect(filter).connect(gain).connect(ctx.destination);
+    source.start();
+  }, [muted]);
+  useEffect(() => () => {
+    context.current?.close();
+    context.current = null;
+  }, []);
+
+  return { muted, playPoof, toggleMuted: useCallback(() => setMuted(m => !m), []), play, stop };
 }

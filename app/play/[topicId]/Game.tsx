@@ -28,7 +28,7 @@ interface Round {
 type Phase = 'dealing' | 'live' | 'answered' | 'paused';
 type Problem = 'deck' | 'pictures' | 'connection';
 
-const RIGHT_MS = 420;
+const RIGHT_MS = 650;
 const WRONG_MS = 1500;
 const COUNT_STEP_MS = 550;
 const MAX_FAILED_PICTURES = 4;
@@ -79,7 +79,7 @@ interface GameProps {
 
 export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
   const router = useRouter();
-  const { muted, toggleMuted, play, stop } = useSounds();
+  const { muted, toggleMuted, play, stop, playPoof } = useSounds();
 
   const [round, setRound] = useState<Round | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -209,13 +209,14 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
       finish(answers, bestStreak);
       return;
     }
+    playPoof();
     elapsed.set(0);
     banked.current = 0;
     setPicked(null);
     setImage(null);
     setIndex(index + 1);
     setPhase('dealing');
-  }, [round, phase, index, mode, misses, answers, bestStreak, finish, elapsed]);
+  }, [round, phase, index, mode, misses, answers, bestStreak, finish, elapsed, playPoof]);
 
   useEffect(() => {
     if (!outcome) return;
@@ -373,7 +374,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
           </div>
 
           <AnimatePresence>
-            {card && image && (
+            {round && card && image && (
               <PlayCard
                 key={`card-${index}`}
                 card={card}
@@ -382,6 +383,9 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
                 caption={mode === 'daily' ? card.topicName : null}
                 outcome={outcome}
                 points={last?.points ?? 0}
+                streak={streak}
+                seed={round.seed}
+                turn={index}
                 elapsed={elapsed}
                 answers={card.choices.map(answerButton)}
               />

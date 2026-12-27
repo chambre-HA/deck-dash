@@ -7,7 +7,7 @@ Desktop and mobile, no accounts: scores and known cards live in the player's loc
 
 ## Tech Stack
 - **Framework**: Next.js 16 (App Router), TypeScript, Tailwind CSS 4
-- **Animations**: Framer Motion (card flight, frame timer)
+- **Animations**: Framer Motion (stickers, poof, frame timer)
 - **Content**: Google Sheets CSV, filled by n8n + Claude
 
 ## Game
@@ -22,7 +22,8 @@ Desktop and mobile, no accounts: scores and known cards live in the player's loc
 Everything follows the logo: thick white card frames with a tilted card behind (`.frame`, `.pile` in `globals.css`),
 slanted Barlow Condensed (`.display`), blue table, yellow for the main action. Play cards use the original layout: one card
 filling the screen height (max-w-2xl), picture on top (cover, no bars), four stacked answers inside it. Same size for
-every card. The card's frame is the timer, and the
+every card. Answers slap on a random comic sticker (`ComicSticker.tsx`, Bangers font, Singlish words) and the card
+leaves in a puff of smoke (`Poof.tsx`), not by flying off. The card's frame is the timer, and the
 table colour heats up with the streak multiplier.
 
 ## Project Structure

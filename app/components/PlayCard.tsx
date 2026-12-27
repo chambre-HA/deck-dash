@@ -1,20 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, MotionValue, useAnimationControls, useReducedMotion, useTransform } from 'framer-motion';
+import { motion, MotionValue, useAnimationControls, useIsPresent, useReducedMotion, useTransform } from 'framer-motion';
 import { DealtCard, FUSE_MS, seededRandom } from '@/lib/game';
 import { LoadedImage } from '@/lib/images';
+import { ComicSticker } from './ComicSticker';
+import { Poof } from './Poof';
 
 export type Outcome = 'right' | 'wrong' | null;
 
 const EASE_OUT = [0.2, 0.7, 0.2, 1] as const;
-const EASE_IN = [0.4, 0, 1, 1] as const;
 
 /** One card's layout: picture area on top, the four answers inside the card below it. */
-export function CardShell({ picture, answers }: { picture: React.ReactNode; answers: React.ReactNode }) {
+export function CardShell({ picture, answers, sticker }: { picture: React.ReactNode; answers: React.ReactNode; sticker?: React.ReactNode }) {
   return (
     <div className="flex h-full flex-col gap-2.5">
-      <div className="frame-inner min-h-0 flex-1">{picture}</div>
+      <div className="relative min-h-0 flex-1">
+        <div className="frame-inner">{picture}</div>
+        {sticker}
+      </div>
       <div className="grid shrink-0 gap-2">{answers}</div>
     </div>
   );
@@ -27,13 +31,17 @@ interface PlayCardProps {
   caption: string | null;
   outcome: Outcome;
   points: number;
+  streak: number;
+  seed: number;
+  turn: number;
   /** Milliseconds spent on this card */
   elapsed: MotionValue<number>;
   answers: React.ReactNode;
 }
 
-export function PlayCard({ card, image, zoom, caption, outcome, points, elapsed, answers }: PlayCardProps) {
-  const still = useReducedMotion();
+export function PlayCard({ card, image, zoom, caption, outcome, points, streak, seed, turn, elapsed, answers }: PlayCardProps) {
+  const still = useReducedMotion() ?? false;
+  const present = useIsPresent();
   const shake = useAnimationControls();
 
   // The frame is the clock: its yellow edge burns down over the speed-bonus time
@@ -51,18 +59,24 @@ export function PlayCard({ card, image, zoom, caption, outcome, points, elapsed,
   }, [outcome, still, shake]);
 
   const edge = outcome === 'right' ? '#16a765' : outcome === 'wrong' ? '#e5383b' : '#ffd93d';
-  // Right answers leave to the right, wrong ones to the left
-  const side = outcome === 'right' ? 1 : -1;
 
   return (
     <motion.div
-      className="absolute inset-0 z-10"
-      initial={still ? false : { scale: 0.94, y: 18 }}
-      animate={{ scale: 1, y: 0, transition: { type: 'spring', stiffness: 420, damping: 26 } }}
-      exit={still
-        ? { opacity: 0, transition: { duration: 0.12 } }
-        : { x: `${side * 125}%`, y: -30, rotate: side * 16, zIndex: 20, transition: { duration: 0.32, ease: EASE_IN, zIndex: { duration: 0 } } }}
+      className={`absolute inset-0 ${present ? 'z-10' : 'pointer-events-none z-20'}`}
+      initial="from"
+      animate="here"
+      exit="gone"
     >
+      <motion.div
+        className="h-full"
+        variants={{
+          from: still ? {} : { scale: 0.94, y: 18 },
+          here: { scale: 1, y: 0, opacity: 1, transition: { type: 'spring', stiffness: 420, damping: 26 } },
+          gone: still
+            ? { opacity: 0, transition: { duration: 0.12 } }
+            : { scale: 0.7, opacity: 0, transition: { duration: 0.14, delay: 0.07, ease: 'easeIn' } },
+        }}
+      >
       <motion.div animate={shake} className="frame relative h-full select-none">
         <svg aria-hidden className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible">
           <motion.rect
@@ -73,6 +87,9 @@ export function PlayCard({ card, image, zoom, caption, outcome, points, elapsed,
         </svg>
         <CardShell
           answers={answers}
+          sticker={outcome && (
+            <ComicSticker seed={seed} turn={turn} right={outcome === 'right'} streak={streak} points={points} still={still} />
+          )}
           picture={
             <>
               <motion.img
@@ -85,19 +102,12 @@ export function PlayCard({ card, image, zoom, caption, outcome, points, elapsed,
               {caption && (
                 <p className="absolute left-3 top-3 max-w-[85%] rounded-lg bg-table-deep px-3 py-1 text-sm font-semibold capitalize">{caption}</p>
               )}
-              {outcome === 'right' && (
-                <motion.p
-                  className="display absolute inset-0 flex items-center justify-center text-7xl text-dash [text-shadow:0_4px_0_#16327a]"
-                  initial={still ? false : { scale: 1.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1, transition: { duration: 0.18, ease: EASE_OUT } }}
-                >
-                  +{points}
-                </motion.p>
-              )}
             </>
           }
         />
       </motion.div>
+      </motion.div>
+      {!still && <Poof seed={seed + turn} />}
     </motion.div>
   );
 }

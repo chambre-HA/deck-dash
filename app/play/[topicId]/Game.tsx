@@ -30,13 +30,6 @@ const RIGHT_MS = 480;
 const WRONG_MS = 1500;
 const COUNT_STEP_MS = 550;
 const MAX_FAILED_PICTURES = 4;
-const MIN_RATIO = 0.6;
-
-/** The card takes its picture's shape. On phones wide ones lose up to a fifth at the sides to stay big. */
-function cardShape(pictureRatio: number): number {
-  const shape = window.innerWidth < 640 && pictureRatio > 1.25 ? Math.max(1.25, pictureRatio * 0.8) : pictureRatio;
-  return Math.min(1.9, Math.max(MIN_RATIO, shape));
-}
 
 const PROBLEMS: Record<Problem, [title: string, help: string]> = {
   deck: ['Nothing to play here', "This deck doesn't have cards to deal. Pick another one."],
@@ -74,7 +67,6 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
   const [image, setImage] = useState<LoadedImage | null>(null);
   const [phase, setPhase] = useState<Phase>('dealing');
   const [picked, setPicked] = useState<number | null>(null);
-  const [cardRatio, setCardRatio] = useState(0.75);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
@@ -149,7 +141,6 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
         banked.current = 0;
         runningSince.current = performance.now();
         setImage(loadedImage);
-        setCardRatio(cardShape(loadedImage.ratio));
         setPhase('live');
       } else if (++failedPictures.current >= MAX_FAILED_PICTURES) {
         stop('clock');
@@ -343,7 +334,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
 
       <main className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-4">
         <div className="relative flex min-h-0 flex-1 items-center justify-center py-2 [container-type:size]">
-          <div className="relative" style={{ aspectRatio: cardRatio, width: `min(94cqw, 96cqh * ${cardRatio})` }}>
+          <div className="relative aspect-square w-[min(94cqw,96cqh)]">
             {cardsLeft > 1 && <div className="frame absolute inset-0 rotate-[5deg]" aria-hidden />}
             {cardsLeft > 0 && <div className="frame absolute inset-0 rotate-[2.5deg]" aria-hidden />}
             {card && image && phase !== 'paused' ? (

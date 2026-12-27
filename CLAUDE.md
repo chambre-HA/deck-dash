@@ -20,8 +20,8 @@ Desktop and mobile, no accounts: scores and known cards live in the player's loc
 
 ## Design
 Everything follows the logo: thick white card frames with a tilted card behind (`.frame`, `.pile` in `globals.css`),
-slanted Barlow Condensed (`.display`), blue table, yellow for the main action. The card takes its picture's shape
-(no bars, no heavy cropping). The card's frame is the timer, and the
+slanted Barlow Condensed (`.display`), blue table, yellow for the main action. Play cards are all the same
+square and the picture fills it (user's choice: no varying shapes, no blurred bars). The card's frame is the timer, and the
 table colour heats up with the streak multiplier.
 
 ## Project Structure

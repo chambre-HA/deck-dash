@@ -16,8 +16,6 @@ export function imageSources(url: string, width: 500 | 960): string[] {
 
 export interface LoadedImage {
   src: string;
-  /** width / height */
-  ratio: number;
 }
 
 const ATTEMPT_TIMEOUT_MS = 8000;
@@ -32,7 +30,7 @@ function attempt(src: string): Promise<LoadedImage | null> {
       img.onload = img.onerror = null;
       resolve(result);
     }
-    img.onload = () => done({ src, ratio: img.naturalWidth / img.naturalHeight || 1 });
+    img.onload = () => done({ src });
     img.onerror = () => done(null);
     img.src = src;
   });

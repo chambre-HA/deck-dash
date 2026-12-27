@@ -240,15 +240,15 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
     }
   });
 
-  // Ticking belongs to Blitz, and hurries up at the end
-  const hurry = secondsLeft <= 10;
+  // The clock ticks through every round, and hurries up at the end of Blitz
+  const hurry = mode === 'blitz' && secondsLeft <= 10;
   useEffect(() => {
-    if (mode !== 'blitz' || phase === 'paused' || count > 0) {
+    if (!round || phase === 'paused' || count > 0) {
       stop('clock');
       return;
     }
     if (!finished.current) play('clock', hurry ? 1.4 : 1);
-  }, [mode, phase, count, hurry, play, stop]);
+  }, [round, phase, count, hurry, play, stop]);
 
   // Leaving the tab stops the clock and hides the picture
   useEffect(() => {
@@ -372,10 +372,6 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
                   zoom={mode === 'zoom'}
                   caption={mode === 'daily' ? facingCard.topicName : null}
                   outcome={outcome}
-                  points={last?.points ?? 0}
-                  streak={streak}
-                  seed={round.seed}
-                  turn={facing.index}
                   elapsed={elapsed}
                   answers={facingCard.choices.map(answerButton)}
                 />

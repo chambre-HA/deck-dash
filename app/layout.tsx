@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bangers, Barlow, Barlow_Condensed } from "next/font/google";
+import { Barlow, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
 
 const body = Barlow({
@@ -14,9 +14,6 @@ const heading = Barlow_Condensed({
   style: ["normal", "italic"],
   subsets: ["latin", "latin-ext"],
 });
-
-// Comic stickers only
-const comic = Bangers({ variable: "--font-comic", weight: "400", subsets: ["latin"] });
 
 export const viewport: Viewport = { themeColor: "#2b5fc7" };
 
@@ -49,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${body.variable} ${heading.variable} ${comic.variable}`}>
+    <html lang="en" className={`${body.variable} ${heading.variable}`}>
       <head>
         <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

@@ -7,7 +7,7 @@ Desktop and mobile, no accounts: scores and known cards live in the player's loc
 
 ## Tech Stack
 - **Framework**: Next.js 16 (App Router), TypeScript, Tailwind CSS 4
-- **Animations**: Framer Motion (stickers, 3D flip, frame timer)
+- **Animations**: Framer Motion (3D flip)
 - **Content**: Google Sheets CSV, filled by n8n + Claude
 
 ## Game
@@ -22,8 +22,10 @@ Desktop and mobile, no accounts: scores and known cards live in the player's loc
 Everything follows the logo: thick white card frames with a tilted card behind (`.frame`, `.pile` in `globals.css`),
 slanted Barlow Condensed (`.display`), blue table, yellow for the main action. Play cards use the original layout: one card
 filling the screen height (`--card-w`: tall on computers too, so faces fit), picture on top (cover, no bars), four stacked answers inside it. Same size for
-every card. Answers slap on a random comic sticker (`ComicSticker.tsx`, Bangers font, Singlish words) and the
-card then turns over in 3D to the next one (`FlipFace.tsx`, motion-lib recipe `flip-card`; the user tried fly-off and a smoke poof and went back to a flip). The card's frame is the timer, and the
+every card. An answer frames the card green or red, and the
+card then turns over in 3D to the next one (`FlipFace.tsx`, motion-lib recipe `flip-card`; the user tried fly-off and a smoke poof and went back to a flip). Time pressure is sound:
+`clock.mp3` ticks through every round (faster in Blitz's last 10 s). The user removed the burning yellow frame timer, and the code-drawn
+comic stickers (last in 9eba2de) until better ones are made in Google Flow. The
 table colour heats up with the streak multiplier.
 
 ## Project Structure
@@ -34,7 +36,7 @@ app/
 ├── play/[topicId]/Game.tsx     # The round: phases, clock, scoring, keyboard ("daily" is a topicId here)
 ├── results/[topicId]/page.tsx  # Score, missed cards, sharing
 ├── request/page.tsx            # Make a new deck (async job pattern)
-├── components/PlayCard.tsx     # Card, frame timer, zoom
+├── components/PlayCard.tsx     # Card, right/wrong frame, zoom
 └── api/                        # image-proxy, request-deck, request-deck/status
 lib/
 ├── game.ts                     # Modes, seeded dealing, types

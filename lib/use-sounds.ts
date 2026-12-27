@@ -16,7 +16,7 @@ export function useSounds() {
       players[name] = player;
     }
     players.clock!.loop = true;
-    players.clock!.volume = 0.35;
+    players.clock!.volume = 0.4;
     return () => FILES.forEach(name => players[name]?.pause());
   }, []);
 

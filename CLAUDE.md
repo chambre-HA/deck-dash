@@ -23,7 +23,7 @@ Everything follows the logo: thick white card frames with a tilted card behind (
 slanted Barlow Condensed (`.display`), blue table, yellow for the main action. Play cards use the original layout: one card
 filling the screen height (max-w-2xl), picture on top (cover, no bars), four stacked answers inside it. Same size for
 every card. Answers slap on a random comic sticker (`ComicSticker.tsx`, Bangers font, Singlish words) and the
-card then turns over in 3D to the next one (`FlipFace.tsx`; the user tried fly-off and a smoke poof and went back to a flip). The card's frame is the timer, and the
+card then turns over in 3D to the next one (`FlipFace.tsx`, motion-lib recipe `flip-card`; the user tried fly-off and a smoke poof and went back to a flip). The card's frame is the timer, and the
 table colour heats up with the streak multiplier.
 
 ## Project Structure

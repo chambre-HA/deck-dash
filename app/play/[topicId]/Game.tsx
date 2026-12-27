@@ -355,7 +355,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
       </header>
 
       <main className="relative mx-auto min-h-0 w-full max-w-2xl flex-1 px-4 pb-5 pt-4">
-        <div className="relative h-full [perspective:2200px]">
+        <div className="relative h-full [perspective:calc(3.7*min(100vw,42rem))]">
           {cardsLeft > 1 && <div className="frame absolute inset-0 rotate-[2.4deg]" aria-hidden />}
           {cardsLeft > 0 && (
             <div className="frame absolute inset-0 rotate-[1.2deg]" aria-hidden>

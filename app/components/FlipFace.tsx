@@ -1,13 +1,16 @@
 'use client';
 
 import { motion, useIsPresent, useReducedMotion } from 'framer-motion';
+import { Lean } from './Lean';
 
 /** The new side counts as visible from here on, so the card's clock starts then. */
-export const FLIP_REVEAL_MS = 230;
+export const FLIP_REVEAL_MS = 180;
 
-// Both sides share one curve, so they turn as a single card. It goes slightly past flat, then settles.
-const TURN = { duration: 0.58, ease: [0.4, 0, 0.2, 1.14] as const };
-const GLINT = { duration: 0.58, times: [0, 0.45, 1], ease: 'linear' as const };
+// Both sides share one spring, so they turn as a single card. It goes slightly past flat, then settles.
+// (motion-lib recipe: flip-card)
+const TURN = { type: 'spring' as const, stiffness: 170, damping: 20 };
+const PULL_BACK = { duration: 0.5, times: [0, 0.25, 1], ease: 'easeOut' as const };
+const GLINT = { duration: 0.5, times: [0, 0.3, 1], ease: 'linear' as const };
 
 /**
  * One side of the turning card. The leaving side turns away while the arriving side turns in behind it,
@@ -26,11 +29,11 @@ export function FlipFace({ direction, children }: { direction: number; children:
     : {
         behind: (way: number) => ({ rotateY: -180 * way, scale: 1 }),
         // Pulling back a little keeps the near edge on screen as it swings round
-        facing: { rotateY: 0, scale: [1, 0.9, 1], transition: { rotateY: TURN, scale: { duration: 0.58, ease: 'easeInOut' as const } } },
+        facing: { rotateY: 0, scale: [1, 0.9, 1], transition: { rotateY: TURN, scale: PULL_BACK } },
         away: (way: number) => ({
           rotateY: 180 * way,
           scale: [1, 0.9, 1],
-          transition: { rotateY: TURN, scale: { duration: 0.58, ease: 'easeInOut' as const } },
+          transition: { rotateY: TURN, scale: PULL_BACK },
         }),
       };
 
@@ -43,7 +46,7 @@ export function FlipFace({ direction, children }: { direction: number; children:
       animate="facing"
       exit="away"
     >
-      {children}
+      <Lean>{children}</Lean>
       {!still && (
         // Light slides across the card as it turns
         <div aria-hidden className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-3xl">

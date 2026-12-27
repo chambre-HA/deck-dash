@@ -79,7 +79,7 @@ export function PlayCard({ card, image, zoom, caption, outcome, points, streak, 
               alt="Which one is this?"
               draggable={false}
               style={{ scale: zoomScale, transformOrigin: spot }}
-              className="pointer-events-none h-full w-full object-cover object-top"
+              className="pointer-events-none h-full w-full object-cover object-[50%_20%]"
             />
             {caption && (
               <p className="absolute left-3 top-3 max-w-[85%] rounded-lg bg-table-deep px-3 py-1 text-sm font-semibold capitalize">{caption}</p>

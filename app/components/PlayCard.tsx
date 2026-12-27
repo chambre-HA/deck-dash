@@ -1,11 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { animate, motion, MotionValue, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { motion, MotionValue, useAnimationControls, useReducedMotion, useTransform } from 'framer-motion';
 import { DealtCard, FUSE_MS, seededRandom } from '@/lib/game';
 import { LoadedImage } from '@/lib/images';
 
 export type Outcome = 'right' | 'wrong' | null;
+
+const EASE_OUT = [0.2, 0.7, 0.2, 1] as const;
+const EASE_IN = [0.4, 0, 1, 1] as const;
+
+/** One card's layout: picture area on top, the four answers inside the card below it. */
+export function CardShell({ picture, answers }: { picture: React.ReactNode; answers: React.ReactNode }) {
+  return (
+    <div className="flex h-full flex-col gap-2.5">
+      <div className="frame-inner min-h-0 flex-1">{picture}</div>
+      <div className="grid shrink-0 gap-2">{answers}</div>
+    </div>
+  );
+}
 
 interface PlayCardProps {
   card: DealtCard;
@@ -13,18 +26,15 @@ interface PlayCardProps {
   zoom: boolean;
   caption: string | null;
   outcome: Outcome;
-  picked: number | null;
+  points: number;
   /** Milliseconds spent on this card */
   elapsed: MotionValue<number>;
+  answers: React.ReactNode;
 }
 
-export function PlayCard({ card, image, zoom, caption, outcome, picked, elapsed }: PlayCardProps) {
+export function PlayCard({ card, image, zoom, caption, outcome, points, elapsed, answers }: PlayCardProps) {
   const still = useReducedMotion();
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const scale = useMotionValue(1);
-  const opacity = useMotionValue(1);
-  const rotate = useTransform(x, [-300, 300], [-14, 14]);
+  const shake = useAnimationControls();
 
   // The frame is the clock: its yellow edge burns down over the speed-bonus time
   const burned = useTransform(elapsed, ms => Math.min(1, ms / FUSE_MS));
@@ -35,56 +45,59 @@ export function PlayCard({ card, image, zoom, caption, outcome, picked, elapsed 
   const zoomScale = useTransform(burned, t => (zoom && !outcome ? 1 + 6 * (1 - t) ** 2 : 1));
 
   useEffect(() => {
-    if (!outcome) return;
-    if (outcome === 'right' && picked !== null) {
-      const toX = picked % 2 ? 1 : -1;
-      const fly = { duration: still ? 0 : 0.28, ease: [0.4, 0, 1, 1] as const, delay: 0.12 };
-      const running = [
-        animate(x, toX * 90, fly),
-        animate(y, 320, fly),
-        animate(scale, 0.25, fly),
-        animate(opacity, 0, { duration: 0.12, delay: still ? 0.2 : 0.28 }),
-      ];
-      return () => running.forEach(a => a.stop());
-    }
-    const running = [
-      animate(y, 0, { duration: 0.2 }),
-      animate(x, still ? 0 : [x.get(), -16, 14, -9, 6, 0], { duration: still ? 0 : 0.4 }),
-    ];
-    return () => running.forEach(a => a.stop());
-  }, [outcome, picked, still, x, y, scale, opacity]);
+    if (still || !outcome) return;
+    if (outcome === 'wrong') shake.start({ x: [0, -14, 12, -8, 5, 0], transition: { duration: 0.4 } });
+    else shake.start({ scale: [1, 1.025, 1], transition: { duration: 0.25, ease: EASE_OUT } });
+  }, [outcome, still, shake]);
 
   const edge = outcome === 'right' ? '#16a765' : outcome === 'wrong' ? '#e5383b' : '#ffd93d';
+  // Right answers leave to the right, wrong ones to the left
+  const side = outcome === 'right' ? 1 : -1;
 
   return (
     <motion.div
-      className="frame relative h-full w-full select-none"
-      style={{ x, y, scale, rotate, opacity }}
+      className="absolute inset-0 z-10"
+      initial={still ? false : { scale: 0.94, y: 18 }}
+      animate={{ scale: 1, y: 0, transition: { type: 'spring', stiffness: 420, damping: 26 } }}
+      exit={still
+        ? { opacity: 0, transition: { duration: 0.12 } }
+        : { x: `${side * 125}%`, y: -30, rotate: side * 16, zIndex: 20, transition: { duration: 0.32, ease: EASE_IN, zIndex: { duration: 0 } } }}
     >
-      <svg aria-hidden className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible">
-        <motion.rect
-          x="4" y="4" rx="21" fill="none" strokeWidth="6" pathLength={1} strokeDasharray="1 1"
-          stroke={edge}
-          style={{ width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', strokeDashoffset: outcome ? 0 : burned }}
+      <motion.div animate={shake} className="frame relative h-full select-none">
+        <svg aria-hidden className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible">
+          <motion.rect
+            x="4" y="4" rx="21" fill="none" strokeWidth="6" pathLength={1} strokeDasharray="1 1"
+            stroke={edge}
+            style={{ width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', strokeDashoffset: outcome ? 0 : burned }}
+          />
+        </svg>
+        <CardShell
+          answers={answers}
+          picture={
+            <>
+              <motion.img
+                src={image.src}
+                alt="Which one is this?"
+                draggable={false}
+                style={{ scale: zoomScale, transformOrigin: spot }}
+                className="pointer-events-none h-full w-full object-cover object-top"
+              />
+              {caption && (
+                <p className="absolute left-3 top-3 max-w-[85%] rounded-lg bg-table-deep px-3 py-1 text-sm font-semibold capitalize">{caption}</p>
+              )}
+              {outcome === 'right' && (
+                <motion.p
+                  className="display absolute inset-0 flex items-center justify-center text-7xl text-dash [text-shadow:0_4px_0_#16327a]"
+                  initial={still ? false : { scale: 1.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1, transition: { duration: 0.18, ease: EASE_OUT } }}
+                >
+                  +{points}
+                </motion.p>
+              )}
+            </>
+          }
         />
-      </svg>
-      <div className="frame-inner">
-        <motion.img
-          src={image.src}
-          alt="Which one is this?"
-          draggable={false}
-          style={{ scale: zoomScale, transformOrigin: spot }}
-          className="pointer-events-none h-full w-full object-cover object-[50%_20%]"
-        />
-        {caption && !outcome && (
-          <p className="absolute left-3 top-3 max-w-[85%] rounded-lg bg-table-deep px-3 py-1 text-sm font-semibold capitalize">{caption}</p>
-        )}
-        {outcome === 'wrong' && (
-          <div className="absolute inset-x-0 bottom-0 bg-table-deep px-4 py-2.5 text-center">
-            <p className="display text-2xl sm:text-3xl">It&apos;s {card.correctAnswer}</p>
-          </div>
-        )}
-      </div>
+      </motion.div>
     </motion.div>
   );
 }

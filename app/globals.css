@@ -90,6 +90,10 @@ body {
   inset: 0 -160px;
 }
 
+/* Only shows if a picture takes a while */
+.late { animation: late 200ms 400ms backwards; }
+@keyframes late { from { opacity: 0; } }
+
 @media (hover: hover) {
   .btn-main:hover { background: #ffe672; }
   .btn-quiet:hover { background: rgb(255 255 255 / 0.26); }
@@ -98,6 +102,9 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .speed-lines[data-on="true"] { animation: rush 0.5s linear infinite; }
   @keyframes rush { to { transform: translateX(-152.3px); } }
+
+  .deal-in { animation: deal-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  @keyframes deal-in { from { transform: translateY(14px); } }
 
   .pop { animation: pop 260ms cubic-bezier(0.2, 0.7, 0.2, 1); }
   @keyframes pop { from { transform: scale(1.5); } }

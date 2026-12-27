@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useAnimationFrame, useMotionValue } from 'framer-motion';
+import { AnimatePresence, animate, useAnimationFrame, useMotionValue, useReducedMotion } from 'framer-motion';
 import { Heart, Volume2, VolumeX, X } from 'lucide-react';
 import {
   Answer, BLITZ_GAIN_MS, BLITZ_LOSS_MS, BLITZ_MS, dayNumber, DealtCard, dealDaily, dealRound, Mode, newSeed, ZOOM_LIVES,
@@ -14,7 +14,9 @@ import { readResult, saveRound } from '@/lib/progress';
 import { multiplierFor, pointsFor } from '@/lib/scoring';
 import { useSounds } from '@/lib/use-sounds';
 import { Notice } from '@/app/components/Notice';
-import { PlayCard } from '@/app/components/PlayCard';
+import { CardShell, PlayCard } from '@/app/components/PlayCard';
+
+const ANSWER = 'relative flex min-h-[max(2.9rem,6.4dvh)] items-center justify-center rounded-xl px-8 py-1.5 text-center text-lg leading-tight';
 
 interface Round {
   cards: DealtCard[];
@@ -26,7 +28,7 @@ interface Round {
 type Phase = 'dealing' | 'live' | 'answered' | 'paused';
 type Problem = 'deck' | 'pictures' | 'connection';
 
-const RIGHT_MS = 480;
+const RIGHT_MS = 420;
 const WRONG_MS = 1500;
 const COUNT_STEP_MS = 550;
 const MAX_FAILED_PICTURES = 4;
@@ -47,6 +49,25 @@ async function openRound(topicId: string, mode: Mode, fixedSeed: number | null):
   const seed = fixedSeed ?? newSeed();
   const missed = mode === 'missed' ? readResult(topicId)?.missed.map(c => c.id) : undefined;
   return { cards: dealRound(topic, mode, seed, missed), topicName: topic.name, seed };
+}
+
+/** Counts up to the new value instead of jumping. */
+function useRollingNumber(value: number): number {
+  const still = useReducedMotion();
+  const from = useRef(value);
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    const rolling = animate(from.current, value, {
+      duration: still ? 0 : 0.4,
+      ease: [0.2, 0.7, 0.2, 1],
+      onUpdate: latest => {
+        from.current = latest;
+        setShown(Math.round(latest));
+      },
+    });
+    return () => rolling.stop();
+  }, [value, still]);
+  return shown;
 }
 
 interface GameProps {
@@ -82,6 +103,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
 
   const card = round?.cards[index];
   const score = answers.reduce((sum, a) => sum + a.points, 0);
+  const shownScore = useRollingNumber(score);
   const misses = answers.filter(a => !a.correct).length;
   const multiplier = multiplierFor(streak);
   const last = answers.at(-1);
@@ -271,27 +293,22 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
 
   const cardsLeft = round ? round.cards.length - index - 1 : 2;
 
-  const answerButton = (slot: number) => {
-    const text = card?.choices[slot];
-    const ready = count === 0 && image && text;
+  const answerButton = (text: string, slot: number) => {
     const isAnswer = text === card?.correctAnswer;
-    let look = 'bg-white text-ink';
+    let look = 'bg-frost text-ink [@media(hover:hover)]:hover:bg-[#d3e0ff]';
     if (outcome && isAnswer) look = 'bg-[#0f7f4c] text-white';
     else if (outcome && slot === picked) look = 'bg-miss text-white';
-    else if (outcome) look = 'bg-white/40 text-ink';
+    else if (outcome) look = 'bg-frost text-ink opacity-45';
     return (
       <button
         key={slot}
         onClick={() => answer(slot)}
-        disabled={!ready || phase !== 'live'}
-        className={`relative flex min-h-[max(4rem,9dvh)] items-center justify-center rounded-2xl px-3 py-2 text-center text-lg font-bold leading-tight transition-[transform,background-color] duration-100 active:scale-95 ${ready ? look : 'bg-white/20'}`}
+        disabled={phase !== 'live'}
+        className={`${ANSWER} deal-in font-bold transition-[transform,background-color,opacity] duration-150 active:scale-[0.97] ${look}`}
+        style={{ animationDelay: `${slot * 35}ms` }}
       >
-        {ready && phase !== 'paused' && (
-          <>
-            <span className="absolute left-3 top-2 hidden text-sm font-medium opacity-70 [@media(hover:hover)]:block" aria-hidden>{slot + 1}</span>
-            <span className="min-w-0 break-words [@media(hover:hover)]:px-3">{text}</span>
-          </>
-        )}
+        <span className="absolute left-4 hidden text-sm font-medium opacity-70 [@media(hover:hover)]:block" aria-hidden>{slot + 1}</span>
+        <span className="min-w-0 break-words">{text}</span>
       </button>
     );
   };
@@ -307,7 +324,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
         <Link href={exitPath} aria-label="Leave the round" className="btn btn-quiet !min-h-11 !px-3"><X size={20} aria-hidden /></Link>
         <div className="min-w-0 flex-1">
           <p className="display whitespace-nowrap text-3xl tabular-nums sm:text-4xl">
-            {score.toLocaleString('en')}
+            {shownScore.toLocaleString('en')}
             {multiplier > 1 && <span key={multiplier} className="pop ml-2 inline-block text-dash">×{multiplier}</span>}
           </p>
           {target !== null && (
@@ -332,12 +349,31 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
         </button>
       </header>
 
-      <main className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-4">
-        <div className="relative flex min-h-0 flex-1 items-center justify-center py-2 [container-type:size]">
-          <div className="relative aspect-square w-[min(94cqw,96cqh)]">
-            {cardsLeft > 1 && <div className="frame absolute inset-0 rotate-[5deg]" aria-hidden />}
-            {cardsLeft > 0 && <div className="frame absolute inset-0 rotate-[2.5deg]" aria-hidden />}
-            {card && image && phase !== 'paused' ? (
+      <main className="relative mx-auto min-h-0 w-full max-w-2xl flex-1 px-4 pb-5 pt-4">
+        <div className="relative h-full">
+          {cardsLeft > 1 && <div className="frame absolute inset-0 rotate-[2.4deg]" aria-hidden />}
+          {cardsLeft > 0 && <div className="frame absolute inset-0 rotate-[1.2deg]" aria-hidden />}
+
+          <div className="frame absolute inset-0">
+            <CardShell
+              answers={[0, 1, 2, 3].map(slot => <div key={slot} className={`${ANSWER} bg-frost`} />)}
+              picture={
+                <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+                  {round && count > 0 ? (
+                    <>
+                      <p key={count} className="display pop text-9xl text-dash">{count}</p>
+                      <p className="text-lg font-semibold">See the picture, press the answer</p>
+                    </>
+                  ) : (
+                    <p key={index} role="status" className="late text-lg font-semibold">Dealing…</p>
+                  )}
+                </div>
+              }
+            />
+          </div>
+
+          <AnimatePresence>
+            {card && image && (
               <PlayCard
                 key={`card-${index}`}
                 card={card}
@@ -345,37 +381,22 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
                 zoom={mode === 'zoom'}
                 caption={mode === 'daily' ? card.topicName : null}
                 outcome={outcome}
-                picked={picked}
+                points={last?.points ?? 0}
                 elapsed={elapsed}
+                answers={card.choices.map(answerButton)}
               />
-            ) : (
-              <div className="frame relative h-full">
-                <div className="frame-inner flex flex-col items-center justify-center gap-4 p-6 text-center">
-                  {phase === 'paused' ? (
-                    <>
-                      <p className="display text-5xl">Paused</p>
-                      <button onClick={resume} className="btn btn-main text-xl">Carry on</button>
-                    </>
-                  ) : round && count > 0 ? (
-                    <>
-                      <p key={count} className="display pop text-9xl text-dash">{count}</p>
-                      <p className="text-lg font-semibold">See the picture, press the answer</p>
-                    </>
-                  ) : (
-                    <p role="status" className="text-lg font-semibold">Dealing…</p>
-                  )}
-                </div>
-              </div>
             )}
-            {outcome === 'right' && last && (
-              <p key={`points-${answers.length}`} className="display pop pointer-events-none absolute inset-0 z-20 flex items-center justify-center text-7xl text-dash [text-shadow:0_4px_0_#16327a]">
-                +{last.points}
-              </p>
-            )}
-          </div>
-        </div>
+          </AnimatePresence>
 
-        <div className="grid grid-cols-2 gap-3">{[0, 1, 2, 3].map(answerButton)}</div>
+          {phase === 'paused' && (
+            <div className="frame absolute inset-0 z-30">
+              <div className="frame-inner flex flex-col items-center justify-center gap-4">
+                <p className="display text-5xl">Paused</p>
+                <button onClick={resume} className="btn btn-main text-xl">Carry on</button>
+              </div>
+            </div>
+          )}
+        </div>
         <p className="sr-only" role="status">
           {outcome === 'right' && `Right, plus ${last?.points}`}
           {outcome === 'wrong' && `Wrong. It's ${card?.correctAnswer}`}

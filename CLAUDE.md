@@ -1,12 +1,13 @@
 # CLAUDE.md - Deck Dash
 
 ## Overview
-A fast picture quiz. See the picture, then flick the card at one of four corner answers (or tap it, or press 1-4).
+A fast picture quiz. See the picture, then press one of the four answers below it (or keys 1-4).
+The user tried flick-to-corner answers and rejected them: keep answers together and press-only.
 Desktop and mobile, no accounts: scores and known cards live in the player's localStorage.
 
 ## Tech Stack
 - **Framework**: Next.js 16 (App Router), TypeScript, Tailwind CSS 4
-- **Animations**: Framer Motion (drag, card flight, frame timer)
+- **Animations**: Framer Motion (card flight, frame timer)
 - **Content**: Google Sheets CSV, filled by n8n + Claude
 
 ## Game
@@ -19,7 +20,8 @@ Desktop and mobile, no accounts: scores and known cards live in the player's loc
 
 ## Design
 Everything follows the logo: thick white card frames with a tilted card behind (`.frame`, `.pile` in `globals.css`),
-slanted Barlow Condensed (`.display`), blue table, yellow for the main action. The card's frame is the timer, and the
+slanted Barlow Condensed (`.display`), blue table, yellow for the main action. The card takes its picture's shape
+(no bars, no heavy cropping). The card's frame is the timer, and the
 table colour heats up with the streak multiplier.
 
 ## Project Structure
@@ -30,7 +32,7 @@ app/
 ├── play/[topicId]/Game.tsx     # The round: phases, clock, scoring, keyboard ("daily" is a topicId here)
 ├── results/[topicId]/page.tsx  # Score, missed cards, sharing
 ├── request/page.tsx            # Make a new deck (async job pattern)
-├── components/PlayCard.tsx     # Draggable card, frame timer, zoom
+├── components/PlayCard.tsx     # Card, frame timer, zoom
 └── api/                        # image-proxy, request-deck, request-deck/status
 lib/
 ├── game.ts                     # Modes, seeded dealing, types

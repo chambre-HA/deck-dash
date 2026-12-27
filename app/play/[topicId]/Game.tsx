@@ -30,6 +30,13 @@ const RIGHT_MS = 480;
 const WRONG_MS = 1500;
 const COUNT_STEP_MS = 550;
 const MAX_FAILED_PICTURES = 4;
+const MIN_RATIO = 0.6;
+
+/** The card takes its picture's shape. On phones wide ones lose up to a fifth at the sides to stay big. */
+function cardShape(pictureRatio: number): number {
+  const shape = window.innerWidth < 640 && pictureRatio > 1.25 ? Math.max(1.25, pictureRatio * 0.8) : pictureRatio;
+  return Math.min(1.9, Math.max(MIN_RATIO, shape));
+}
 
 const PROBLEMS: Record<Problem, [title: string, help: string]> = {
   deck: ['Nothing to play here', "This deck doesn't have cards to deal. Pick another one."],
@@ -67,7 +74,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
   const [image, setImage] = useState<LoadedImage | null>(null);
   const [phase, setPhase] = useState<Phase>('dealing');
   const [picked, setPicked] = useState<number | null>(null);
-  const [aim, setAim] = useState<number | null>(null);
+  const [cardRatio, setCardRatio] = useState(0.75);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
@@ -142,6 +149,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
         banked.current = 0;
         runningSince.current = performance.now();
         setImage(loadedImage);
+        setCardRatio(cardShape(loadedImage.ratio));
         setPhase('live');
       } else if (++failedPictures.current >= MAX_FAILED_PICTURES) {
         stop('clock');
@@ -165,7 +173,6 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
     blitzLeft.current += (correct ? BLITZ_GAIN_MS : -BLITZ_LOSS_MS) - ms;
 
     setPicked(slot);
-    setAim(null);
     setStreak(nextStreak);
     setBestStreak(best => Math.max(best, nextStreak));
     setAnswers(list => [
@@ -281,13 +288,12 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
     if (outcome && isAnswer) look = 'bg-[#0f7f4c] text-white';
     else if (outcome && slot === picked) look = 'bg-miss text-white';
     else if (outcome) look = 'bg-white/40 text-ink';
-    else if (aim === slot) look = 'bg-dash text-ink scale-105 z-20 shadow-xl';
     return (
       <button
         key={slot}
         onClick={() => answer(slot)}
         disabled={!ready || phase !== 'live'}
-        className={`relative flex min-h-16 items-center justify-center rounded-2xl px-3 py-2 text-center text-lg font-bold leading-tight transition-[transform,background-color] duration-100 active:scale-95 ${ready ? look : 'bg-white/20'}`}
+        className={`relative flex min-h-[max(4rem,9dvh)] items-center justify-center rounded-2xl px-3 py-2 text-center text-lg font-bold leading-tight transition-[transform,background-color] duration-100 active:scale-95 ${ready ? look : 'bg-white/20'}`}
       >
         {ready && phase !== 'paused' && (
           <>
@@ -336,10 +342,8 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
       </header>
 
       <main className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-4">
-        <div className="grid grid-cols-2 gap-3">{[0, 1].map(answerButton)}</div>
-
-        <div className="relative z-10 flex min-h-0 flex-1 justify-center">
-          <div className="relative aspect-[3/4] h-full max-w-[94%]">
+        <div className="relative flex min-h-0 flex-1 items-center justify-center py-2 [container-type:size]">
+          <div className="relative" style={{ aspectRatio: cardRatio, width: `min(94cqw, 96cqh * ${cardRatio})` }}>
             {cardsLeft > 1 && <div className="frame absolute inset-0 rotate-[5deg]" aria-hidden />}
             {cardsLeft > 0 && <div className="frame absolute inset-0 rotate-[2.5deg]" aria-hidden />}
             {card && image && phase !== 'paused' ? (
@@ -352,8 +356,6 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
                 outcome={outcome}
                 picked={picked}
                 elapsed={elapsed}
-                onAim={setAim}
-                onThrow={answer}
               />
             ) : (
               <div className="frame relative h-full">
@@ -366,7 +368,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
                   ) : round && count > 0 ? (
                     <>
                       <p key={count} className="display pop text-9xl text-dash">{count}</p>
-                      <p className="text-lg font-semibold">Flick the card at the answer, or tap it</p>
+                      <p className="text-lg font-semibold">See the picture, press the answer</p>
                     </>
                   ) : (
                     <p role="status" className="text-lg font-semibold">Dealing…</p>
@@ -382,7 +384,7 @@ export function Game({ topicId, mode, fixedSeed, target }: GameProps) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">{[2, 3].map(answerButton)}</div>
+        <div className="grid grid-cols-2 gap-3">{[0, 1, 2, 3].map(answerButton)}</div>
         <p className="sr-only" role="status">
           {outcome === 'right' && `Right, plus ${last?.points}`}
           {outcome === 'wrong' && `Wrong. It's ${card?.correctAnswer}`}

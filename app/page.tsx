@@ -75,7 +75,7 @@ export default function Home() {
               <h1 className="display text-6xl md:text-8xl">Ten cards.<br />One go a day.</h1>
               <p className="mx-auto mt-4 max-w-md text-lg md:mx-0">
                 {todayScore === undefined
-                  ? 'See the picture, flick the card at the answer. Everyone gets the same ten today.'
+                  ? 'See the picture, press the answer. Everyone gets the same ten today.'
                   : `You scored ${todayScore.toLocaleString('en')} today. New cards tomorrow.`}
                 {days > 1 && ` You're on a ${days}-day run.`}
               </p>

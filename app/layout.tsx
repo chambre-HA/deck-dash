@@ -20,7 +20,7 @@ export const viewport: Viewport = { themeColor: "#2b5fc7" };
 export const metadata: Metadata = {
   metadataBase: new URL("https://deck-dash.vibeuncle.com"),
   title: "Deck Dash: the fast picture quiz",
-  description: "See the picture, flick the card at the answer. Quick picture quizzes with a new ten-card dash every day.",
+  description: "See the picture, press the answer. Quick picture quizzes with a new ten-card dash every day.",
   applicationName: "Deck Dash",
   appleWebApp: {
     capable: true,
